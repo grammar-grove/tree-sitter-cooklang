@@ -109,6 +109,10 @@
           "named": true
         },
         {
+          "type": "frontmatter",
+          "named": true
+        },
+        {
           "type": "metadata",
           "named": true
         },
@@ -209,6 +213,10 @@
   {
     "type": "]",
     "named": false
+  },
+  {
+    "type": "frontmatter",
+    "named": true
   },
   {
     "type": "{",

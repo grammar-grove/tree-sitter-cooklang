@@ -4,17 +4,16 @@
     {
       "name": "cooklang",
       "camelcase": "Cooklang",
-      "scope": "source.cook",
+      "scope": "source.cooklang",
       "path": ".",
-      "file-types": [
-        "cook"
-      ],
-      "injection-regex": "cook"
+      "file-types": ["cook"],
+      "injection-regex": "^cooklang$",
+      "highlights": "queries/highlights.scm"
     }
   ],
   "metadata": {
-    "version": "1.0.0",
-    "license": "MIT",
+    "version": "1.1.0",
+    "license": "ISC AND MIT",
     "description": "Cooklang grammar for tree-sitter",
     "authors": [
       {
@@ -22,17 +21,7 @@
       }
     ],
     "links": {
-      "repository": "https://github.com/addcninblue/tree-sitter-cooklang"
+      "repository": "https://github.com/grammar-grove/tree-sitter-cooklang"
     }
-  },
-  "bindings": {
-    "c": true,
-    "go": true,
-    "java": false,
-    "node": true,
-    "python": true,
-    "rust": true,
-    "swift": true,
-    "zig": false
   }
 }

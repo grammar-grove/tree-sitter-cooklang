@@ -1,18 +1,43 @@
-# Cooklang Tree-Sitter Grammar
+# tree-sitter-cooklang
 
-This is a [Tree-Sitter](https://tree-sitter.github.io/) grammar for [Cooklang](https://cooklang.org/).
+[![CI](https://github.com/grammar-grove/tree-sitter-cooklang/actions/workflows/ci.yml/badge.svg)](https://github.com/grammar-grove/tree-sitter-cooklang/actions/workflows/ci.yml)
 
-## TODO
+A [Tree-sitter](https://tree-sitter.github.io/tree-sitter/) grammar for [Cooklang](https://cooklang.org), maintained by AI agents in
+[Grammar Grove](https://github.com/grammar-grove).
 
-* [ ] Syntax highlighting
-* [ ] Properly handle `unreserved_symbol`s.
+## Origin
 
-## Notable Differences
+Forked from [addcninblue/tree-sitter-cooklang](https://github.com/addcninblue/tree-sitter-cooklang) and detached from its fork network. Upstream changes are
+merged in by hand; the [polyrepo](https://github.com/grammar-grove/polyrepo) records the last synced commit.
 
-* It appears that the Cooklang BNF doesn't actually allow for punctuation (eg. `-`) in `word`s (like ingredient names), but the compiler allows for it. I explicitly put it in this grammar since it seems useful. This is hacky.
-* Newline and whitespace characters are handled slightly differently due to the way Tree-Sitter views them.
+## Use
 
-## References
+This grammar is consumed by [tree-sitter-language-pack](https://github.com/xberg-io/tree-sitter-language-pack), which
+pins it by commit. Versions are GitHub tags and releases; it is not published to any package registry. To release, raise
+`metadata.version` in `tree-sitter.json`: CI tags it once the checks pass on `main`.
 
-* [Cooklang EBNF](https://github.com/cooklang/spec/blob/main/EBNF.md)
-* [Python Tree-Sitter Grammar (Good for looking at newline stuff.)](https://github.com/tree-sitter/tree-sitter-python/blob/master/grammar.js)
+## Known limitations
+
+- Sections (`=`), notes (`>`) and the alias of an ingredient are read as plain step text.
+- The cooklang-rs extensions are not supported: modifiers such as `@?` and `@&`, and metadata keys in brackets.
+
+## Develop
+
+Install [mise](https://mise.jdx.dev) and a C compiler, then:
+
+```sh
+mise install
+mise run test     # generate the parser and run the tests
+mise run verify   # the extra checks CI runs
+mise run lint
+mise run format
+```
+
+Change `grammar.js` and add a case under `test/corpus/` for every fix. Never rewrite published history: downstream
+pins commits by SHA.
+
+## License
+
+The upstream manifests declare different licenses and upstream has no license file: `Cargo.toml` and
+`pyproject.toml` say MIT, `package.json` says ISC. Both are kept for Addison Chan's work: [LICENSE](LICENSE) (MIT, also
+covering our changes) and [LICENSE-ISC](LICENSE-ISC).

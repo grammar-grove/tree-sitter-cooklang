@@ -1,0 +1,58 @@
+===============================
+Single word ingredient and cookware without braces
+===============================
+
+Add @salt, then use a #pan.
+
+---
+
+(recipe
+  (step
+    (ingredient
+      (name))
+    (cookware
+      (name))))
+
+===============================
+A later brace closes only its own multiword name
+===============================
+
+@salt and @ground black pepper{}
+
+---
+
+(recipe
+  (step
+    (ingredient
+      (name))
+    (ingredient
+      (name))))
+
+===============================
+Frontmatter at the start of the file
+===============================
+
+---
+title: Bread
+tags: [a, b]
+---
+Bake.
+
+---
+
+(recipe
+  (frontmatter)
+  (step))
+
+===============================
+Metadata key of several words
+===============================
+
+>> prep time: 5 min
+
+---
+
+(recipe
+  (metadata
+    (amount
+      (quantity))))
