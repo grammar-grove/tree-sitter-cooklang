@@ -6,6 +6,31 @@ const PREC = {
   quantity: 11,
 };
 
+/**
+ * A marker with a braced name of any length, or a single word without braces.
+ *
+ * @param {GrammarSymbols<string>} $
+ * @param {string} marker
+ */
+function component($, marker) {
+  return choice(
+    prec.left(
+      PREC.modifier,
+      seq(
+        marker,
+        optional($.name),
+        "{",
+        repeat($._whitespace),
+        optional(alias($._braced_amount, $.amount)),
+        repeat($._whitespace),
+        "}",
+      ),
+    ),
+    // Without braces the name is one word; `{` anywhere later on the same item wins. ~keep
+    prec.dynamic(-1, seq(marker, alias($._single_name, $.name))),
+  );
+}
+
 export default grammar({
   name: "cooklang",
 
@@ -36,35 +61,20 @@ export default grammar({
     comment: ($) => seq("-", "-", /.*/),
     block_comment: ($) => seq("[-", /[^-]*-+(?:[^]-][^-]*-+)*/, "]"),
 
-    ingredient: ($) =>
-      choice(
-        prec.left(
-          PREC.modifier,
-          seq("@", optional($.name), "{", repeat($._whitespace), optional($.amount), repeat($._whitespace), "}"),
-        ),
-        // Without braces the name is one word; `{` anywhere later on the same item wins. ~keep
-        prec.dynamic(-1, seq("@", alias($._single_name, $.name))),
-      ),
-    cookware: ($) =>
-      choice(
-        prec.left(
-          PREC.modifier,
-          seq("#", optional($.name), "{", repeat($._whitespace), optional($.amount), repeat($._whitespace), "}"),
-        ),
-        // Without braces the name is one word; `{` anywhere later on the same item wins. ~keep
-        prec.dynamic(-1, seq("#", alias($._single_name, $.name))),
-      ),
-    timer: ($) =>
-      prec.left(
-        PREC.modifier,
-        seq("~", optional($.name), "{", repeat($._whitespace), optional($.amount), repeat($._whitespace), "}"),
-      ),
+    ingredient: ($) => component($, "@"),
+    cookware: ($) => component($, "#"),
+    timer: ($) => component($, "~"),
+
+    // A marker followed by a space is plain text. ~keep
+    _bare_marker: (_) => token(/[@#~][\p{Zs}\t]/),
 
     // "%" will soon be changed to "*".
     // Ref: https://github.com/cooklang/spec/blob/main/EBNF.md
+    // The first word is immediate: nothing may separate it from its marker. ~keep
     name: ($) =>
-      prec.right(seq($._name_word, repeat(seq(repeat1($._whitespace), $._name_word)), repeat($._whitespace))),
-    _single_name: ($) => $._name_word,
+      prec.right(seq($._first_word, repeat(seq(repeat1($._whitespace), $._name_word)), repeat($._whitespace))),
+    _single_name: ($) => $._first_word,
+    _first_word: (_) => token.immediate(/([^\s\p{P}\p{Z}\p{C}~]|-)+/),
     _name_word: (_) => /([^\s\p{P}\p{Z}\p{C}~]|-)+/,
     amount: ($) =>
       prec.left(
@@ -72,11 +82,27 @@ export default grammar({
         choice($.quantity, seq($.quantity, repeat($._whitespace), "%", repeat($._whitespace), $.units)),
       ),
     quantity: ($) => prec(PREC.quantity, choice($._number, $._multiword)),
+
+    // In braces, anything but a plain number, such as a word or a range, is kept as the quantity text. ~keep
+    _braced_amount: ($) =>
+      prec.left(
+        PREC.amount,
+        seq(
+          alias($._braced_quantity, $.quantity),
+          optional(seq(repeat($._whitespace), "%", repeat($._whitespace), $.units)),
+        ),
+      ),
+    _braced_quantity: ($) => choice($._number, prec.dynamic(-1, $._free_quantity)),
+    _free_quantity: ($) => prec.right(seq($._quantity_character, repeat(choice($._quantity_character, $._whitespace)))),
+    _quantity_character: ($) =>
+      choice($._alphabetic, $._digit, $._unreserved_symbol, $._quantity_punctuation, "/", "."),
+    _quantity_punctuation: (_) => /[^\P{P}%{}@#\-]/,
     units: ($) => choice($._word, $._multiword, $._punctuation),
 
     _multiword: ($) => seq(repeat1(prec.left(PREC.multiword, seq($._word, repeat1($._whitespace)))), optional($._word)),
     _word: ($) => repeat1(choice($._alphabetic, $._digit, $._unreserved_symbol)),
-    _text_item: ($) => repeat1(choice($._alphabetic, $._digit, $._symbol, $._punctuation, $._whitespace)),
+    _text_item: ($) =>
+      repeat1(choice($._alphabetic, $._digit, $._symbol, $._punctuation, $._whitespace, $._bare_marker)),
 
     _number: ($) => choice($._integer, $._fractional, $._decimal),
     _fractional: ($) => seq($._integer, repeat($._whitespace), "/", repeat($._whitespace), $._integer),

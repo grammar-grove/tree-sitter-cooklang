@@ -56,3 +56,77 @@ Metadata key of several words
   (metadata
     (amount
       (quantity))))
+
+===============================
+A marker followed by a space is text
+===============================
+
+Message me @ example, or # 10{} and ~ 5.
+
+---
+
+(recipe
+  (step))
+
+===============================
+Single-word timer
+===============================
+
+Let it ~rest, then serve.
+
+---
+
+(recipe
+  (step
+    (timer
+      (name))))
+
+===============================
+One-word and range quantities stay with a multiword name
+===============================
+
+#frying pan{three} and @chilli flakes{1/2-1%tsp}
+
+---
+
+(recipe
+  (step
+    (cookware
+      (name)
+      (amount
+        (quantity)))
+    (ingredient
+      (name)
+      (amount
+        (quantity)
+        (units)))))
+
+===============================
+Quantity text with dots, slashes and dashes
+===============================
+
+@cream{1.5-2.25%cups} @flour{1 1/2-2%cups} @eggs{2–3} @milk{.5%cup}
+
+---
+
+(recipe
+  (step
+    (ingredient
+      (name)
+      (amount
+        (quantity)
+        (units)))
+    (ingredient
+      (name)
+      (amount
+        (quantity)
+        (units)))
+    (ingredient
+      (name)
+      (amount
+        (quantity)))
+    (ingredient
+      (name)
+      (amount
+        (quantity)
+        (units)))))
