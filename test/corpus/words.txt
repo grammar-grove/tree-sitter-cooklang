@@ -334,3 +334,70 @@ Punctuation and invisible characters around markers
       (name))
     (cookware
       (name))))
+
+===============================
+A bar that cannot start an alias ends the name
+===============================
+
+@a|b|{}
+
+@a|
+x{}
+
+@a
+|b{}
+
+---
+
+(recipe
+  (step
+    (ingredient
+      (name)))
+  (step
+    (ingredient
+      (name)))
+  (step
+    (ingredient
+      (name))))
+
+===============================
+A long run of modifiers is text
+===============================
+
+@@@@@@@@@@@@salt
+
+---
+
+(recipe
+  (step
+    (ingredient
+      (modifier)
+      (modifier)
+      (modifier)
+      (modifier)
+      (modifier)
+      (modifier)
+      (modifier)
+      (modifier)
+      (name))))
+
+===============================
+Fixed quantities with a second equals sign or only units
+===============================
+
+@a{==} @b{=%g}
+
+---
+
+(recipe
+  (step
+    (ingredient
+      (name)
+      (amount
+        (fixed)
+        (quantity)))
+    (ingredient
+      (name)
+      (amount
+        (fixed)
+        (units)))))

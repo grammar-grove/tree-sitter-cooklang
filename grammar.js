@@ -134,13 +134,14 @@ export default grammar({
     amount: ($) =>
       choice(
         seq(optional(alias("=", $.fixed)), $.quantity, optional(seq("%", optional($.units)))),
-        seq("%", optional($.units)),
+        // only after the fixing `=` can a quantity start with another
+        seq(alias("=", $.fixed), alias($._equals_quantity, $.quantity), optional(seq("%", optional($.units)))),
+        seq(optional(alias("=", $.fixed)), "%", optional($.units)),
         alias("=", $.fixed),
       ),
-    quantity: ($) =>
-      prec.right(
-        seq(choice(/[^=%}\s\-\[\\]+/, "-", "[", $.escape), repeat(choice(/[^%}\s\-\[\\]+/, "-", "[", "=", $.escape))),
-      ),
+    quantity: ($) => prec.right(seq(choice(/[^=%}\s\-\[\\]+/, "-", "[", $.escape), repeat($._quantity_rest))),
+    _equals_quantity: ($) => prec.right(seq("=", repeat($._quantity_rest))),
+    _quantity_rest: ($) => choice(/[^%}\s\-\[\\]+/, "-", "[", "=", $.escape),
     units: ($) => prec.right(repeat1(choice(/[^}\s\-\[\\]+/, "-", "[", $.escape))),
   },
 });

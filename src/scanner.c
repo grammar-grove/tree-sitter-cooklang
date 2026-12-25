@@ -128,11 +128,15 @@ static bool closes_brace(TSLexer *lexer) {
     return closing_brace_follows(lexer);
 }
 
-// Reads a name up to its `{` or `|`, marking the end after its last visible character if `mark` is set. Stops at the
-// next marker, so that the lookahead of all names together stays linear.
+// Modifiers looked past after a marker; without a bound a run of `@` or `-` takes quadratic time.
+#define MAX_MODIFIERS 8
+
+// Reads a name, and its alias if it has one, up to the `{`, marking the end after the last visible character if `mark`
+// is set. Stops at the next marker, so that the lookahead of all names together stays linear.
 static bool scan_braced_name(TSLexer *lexer, bool mark) {
     bool empty = true;
     bool alias = false;
+    bool empty_alias = false;
     int32_t previous = 0;
     while (!lexer->eof(lexer)) {
         int32_t c = lexer->lookahead;
@@ -144,12 +148,23 @@ static bool scan_braced_name(TSLexer *lexer, bool mark) {
             return false;
         }
         if (c == '|') {
+            if (alias) {
+                return false;
+            }
             alias = true;
+            empty_alias = true;
+        } else if (!is_blank(c) && c != '\n') {
+            empty_alias = false;
         }
         if (c == '\n') {
             advance(lexer);
             int32_t taken = 0;
             if (!paragraph_continues(lexer, &taken)) {
+                return false;
+            }
+            // the bar belongs on the name's line, and an alias that starts on the next line is none
+            if ((!alias && !taken && lexer->lookahead == '|') ||
+                (empty_alias && (taken || lexer->lookahead != '{'))) {
                 return false;
             }
             if (taken && !alias) {
@@ -181,10 +196,14 @@ static bool scan_braced_name(TSLexer *lexer, bool mark) {
 
 // Whether the text after a marker makes it a component: modifiers, then a word, braces or a braced name.
 static bool starts_component(TSLexer *lexer, int32_t marker) {
+    unsigned modifiers = 0;
     while (marker != '~' && (lexer->lookahead == '?' || lexer->lookahead == '+' || lexer->lookahead == '&' ||
                              lexer->lookahead == '-' || (marker == '@' && lexer->lookahead == '@'))) {
         int32_t modifier = lexer->lookahead;
         advance(lexer);
+        if (++modifiers > MAX_MODIFIERS) {
+            return false;
+        }
         if (modifier == '-' && lexer->lookahead == '-') {
             return false;
         }

@@ -22,6 +22,7 @@ pins it by commit. Versions are GitHub tags and releases; it is not published to
   expressed in a grammar. Inject the note into a Markdown parser to highlight it.
 - Recipe references, ranges and `@&` intermediate references are not told apart from other names, quantities and
   modifiers; they are conventions a consumer reads from the node's text.
+- A marker followed by more than eight modifiers is text.
 - A block comment that holds another `[-` is plain text up to the inner one, and a preparation that holds a third `(` is
   plain text. Both keep input with many unterminated openers linear.
 
