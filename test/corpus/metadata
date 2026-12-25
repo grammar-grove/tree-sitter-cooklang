@@ -5,7 +5,10 @@ Single line Metadata
 
 ---
 
-(recipe (metadata))
+(recipe
+  (metadata
+    (key)
+    (value)))
 
 ==================
 Multiline Metadata
@@ -15,7 +18,13 @@ Multiline Metadata
 
 ---
 
-(recipe (metadata) (metadata))
+(recipe
+  (metadata
+    (key)
+    (value))
+  (metadata
+    (key)
+    (value)))
 
 =================
 Skipline Metadata
@@ -28,7 +37,14 @@ recipe line
 
 ---
 
-(recipe (metadata) (step) (metadata))
+(recipe
+  (metadata
+    (key)
+    (value))
+  (step)
+  (metadata
+    (key)
+    (value)))
 
 ==================
 Skipline2 Metadata
@@ -42,4 +58,11 @@ recipe line
 
 ---
 
-(recipe (metadata) (step) (step) (metadata))
+(recipe
+  (metadata
+    (key)
+    (value))
+  (step)
+  (metadata
+    (key)
+    (value)))

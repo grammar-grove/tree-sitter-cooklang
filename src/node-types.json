@@ -5,8 +5,12 @@
     "fields": {},
     "children": {
       "multiple": true,
-      "required": true,
+      "required": false,
       "types": [
+        {
+          "type": "fixed",
+          "named": true
+        },
         {
           "type": "quantity",
           "named": true
@@ -19,16 +23,6 @@
     }
   },
   {
-    "type": "block_comment",
-    "named": true,
-    "fields": {}
-  },
-  {
-    "type": "comment",
-    "named": true,
-    "fields": {}
-  },
-  {
     "type": "cookware",
     "named": true,
     "fields": {},
@@ -37,7 +31,15 @@
       "required": false,
       "types": [
         {
+          "type": "alias",
+          "named": true
+        },
+        {
           "type": "amount",
+          "named": true
+        },
+        {
+          "type": "modifier",
           "named": true
         },
         {
@@ -56,30 +58,56 @@
       "required": false,
       "types": [
         {
+          "type": "alias",
+          "named": true
+        },
+        {
           "type": "amount",
           "named": true
         },
         {
+          "type": "modifier",
+          "named": true
+        },
+        {
           "type": "name",
+          "named": true
+        },
+        {
+          "type": "preparation",
           "named": true
         }
       ]
     }
   },
   {
+    "type": "key",
+    "named": true,
+    "fields": {}
+  },
+  {
     "type": "metadata",
     "named": true,
     "fields": {},
     "children": {
-      "multiple": false,
+      "multiple": true,
       "required": false,
       "types": [
         {
-          "type": "amount",
+          "type": "key",
+          "named": true
+        },
+        {
+          "type": "value",
           "named": true
         }
       ]
     }
+  },
+  {
+    "type": "modifier",
+    "named": true,
+    "fields": {}
   },
   {
     "type": "name",
@@ -87,9 +115,38 @@
     "fields": {}
   },
   {
+    "type": "note",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "escape",
+          "named": true
+        },
+        {
+          "type": "hard_break",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
     "type": "quantity",
     "named": true,
-    "fields": {}
+    "fields": {},
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "escape",
+          "named": true
+        }
+      ]
+    }
   },
   {
     "type": "recipe",
@@ -101,14 +158,6 @@
       "required": false,
       "types": [
         {
-          "type": "block_comment",
-          "named": true
-        },
-        {
-          "type": "comment",
-          "named": true
-        },
-        {
           "type": "frontmatter",
           "named": true
         },
@@ -117,7 +166,30 @@
           "named": true
         },
         {
+          "type": "note",
+          "named": true
+        },
+        {
+          "type": "section",
+          "named": true
+        },
+        {
           "type": "step",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
+    "type": "section",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "name",
           "named": true
         }
       ]
@@ -133,6 +205,14 @@
       "types": [
         {
           "type": "cookware",
+          "named": true
+        },
+        {
+          "type": "escape",
+          "named": true
+        },
+        {
+          "type": "hard_break",
           "named": true
         },
         {
@@ -155,6 +235,10 @@
       "required": false,
       "types": [
         {
+          "type": "alias",
+          "named": true
+        },
+        {
           "type": "amount",
           "named": true
         },
@@ -167,6 +251,21 @@
   },
   {
     "type": "units",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "escape",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
+    "type": "value",
     "named": true,
     "fields": {}
   },
@@ -183,19 +282,15 @@
     "named": false
   },
   {
-    "type": ".",
-    "named": false
-  },
-  {
-    "type": "/",
-    "named": false
-  },
-  {
-    "type": "0",
-    "named": false
-  },
-  {
     "type": ":",
+    "named": false
+  },
+  {
+    "type": "=",
+    "named": false
+  },
+  {
+    "type": ">",
     "named": false
   },
   {
@@ -207,19 +302,53 @@
     "named": false
   },
   {
-    "type": "[-",
+    "type": "[",
     "named": false
   },
   {
-    "type": "]",
+    "type": "\\",
     "named": false
+  },
+  {
+    "type": "alias",
+    "named": true
+  },
+  {
+    "type": "block_comment",
+    "named": true,
+    "extra": true
+  },
+  {
+    "type": "comment",
+    "named": true,
+    "extra": true
+  },
+  {
+    "type": "escape",
+    "named": true
+  },
+  {
+    "type": "fixed",
+    "named": true
   },
   {
     "type": "frontmatter",
     "named": true
   },
   {
+    "type": "hard_break",
+    "named": true
+  },
+  {
+    "type": "preparation",
+    "named": true
+  },
+  {
     "type": "{",
+    "named": false
+  },
+  {
+    "type": "|",
     "named": false
   },
   {

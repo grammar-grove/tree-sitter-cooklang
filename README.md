@@ -18,8 +18,12 @@ pins it by commit. Versions are GitHub tags and releases; it is not published to
 
 ## Known limitations
 
-- Sections (`=`), notes (`>`) and the alias of an ingredient are read as plain step text.
-- The cooklang-rs extensions are not supported: modifiers such as `@?` and `@&`, and metadata keys in brackets.
+- Inline formatting in notes (`**strong**`, `_emphasis_`, links) is plain text: CommonMark's delimiter pairing cannot be
+  expressed in a grammar. Inject the note into a Markdown parser to highlight it.
+- Recipe references, ranges and `@&` intermediate references are not told apart from other names, quantities and
+  modifiers; they are conventions a consumer reads from the node's text.
+- A block comment that holds another `[-` is plain text up to the inner one, and a preparation that holds a third `(` is
+  plain text. Both keep input with many unterminated openers linear.
 
 ## Develop
 

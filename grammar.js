@@ -1,120 +1,146 @@
-const PREC = {
-  step: 2,
-  modifier: 3,
-  amount: 4,
-  multiword: 10,
-  quantity: 11,
-};
+/**
+ * @file Cooklang grammar for tree-sitter
+ * @author addcninblue
+ * @license MIT
+ * @see {@link https://github.com/cooklang/spec/blob/main/EBNF.md|Cooklang EBNF}
+ */
+
+/// <reference types="tree-sitter-cli/dsl" />
+// @ts-check
+
+// A word, as a component without braces takes it: no white space and no punctuation other than a single `-`, so that
+// `--` still starts a comment.
+const WORD = /(-?[^\s\p{P}\p{Z}\p{C}~|\-])+-?/;
 
 /**
- * A marker with a braced name of any length, or a single word without braces.
+ * Chunks of free text. `-` and `[` are tokens of their own so that `--` and `[-` can start a comment.
  *
- * @param {GrammarSymbols<string>} $
- * @param {string} marker
+ * @param {RuleOrLiteral} chunk
  */
-function component($, marker) {
-  return choice(
-    prec.left(
-      PREC.modifier,
-      seq(
-        marker,
-        optional($.name),
-        "{",
-        repeat($._whitespace),
-        optional(alias($._braced_amount, $.amount)),
-        repeat($._whitespace),
-        "}",
-      ),
-    ),
-    // Without braces the name is one word; `{` anywhere later on the same item wins. ~keep
-    prec.dynamic(-1, seq(marker, alias($._single_name, $.name))),
-  );
+function text(chunk) {
+  return prec.right(repeat1(choice(chunk, "-", "[")));
 }
 
 export default grammar({
   name: "cooklang",
 
-  externals: ($) => [$._newline],
-
-  conflicts: ($) => [
-    [$.name, $._single_name],
-    [$._integer, $._digit],
-    [$._fractional, $._number],
-    [$._unreserved_symbol, $._symbol],
-    [$.comment, $._alphabetic],
-    [$.metadata, $.metadata], // TODO: is this really necessary?
+  externals: ($) => [
+    $._newline,
+    $._soft_break,
+    $._ingredient_marker,
+    $._cookware_marker,
+    $._timer_marker,
+    $._braced_name,
+    $._braced_alias,
+    $._open_brace,
+    $.block_comment,
   ],
 
+  // A newline is not an extra: it ends a block, or continues a paragraph.
+  extras: ($) => [/[\t\v\f\r\p{Zs}]/, $.comment, $.block_comment],
+
   rules: {
-    recipe: ($) => seq(optional(seq($.frontmatter, $._newline)), repeat(seq($._line, $._newline)), optional($._line)),
-
-    // A YAML block is only recognised as the first thing in the file. ~keep
-    frontmatter: (_) => token(prec(1, /---[ \t]*\r?\n(([^-\r\n].*|-([^-\r\n].*)?|--([^-\r\n].*)?)?\r?\n)*---/)),
-
-    _line: ($) => choice($.metadata, $.step, $.comment, $.block_comment),
-
-    _alphabetic: ($) => choice(/\p{L}/, /\p{M}/, "-"), // NOTE: "-" is not in the official grammar.
-
-    metadata: ($) =>
-      seq(">>", choice($._word, $._multiword), ":", $._whitespace, choice($._text_item, $._number, $.amount)),
-    step: ($) => repeat1(prec.left(PREC.step, choice($._text_item, $.ingredient, $.cookware, $.timer))),
-    comment: ($) => seq("-", "-", /.*/),
-    block_comment: ($) => seq("[-", /[^-]*-+(?:[^]-][^-]*-+)*/, "]"),
-
-    ingredient: ($) => component($, "@"),
-    cookware: ($) => component($, "#"),
-    timer: ($) => component($, "~"),
-
-    // A marker followed by a space is plain text. ~keep
-    _bare_marker: (_) => token(/[@#~][\p{Zs}\t]/),
-
-    // "%" will soon be changed to "*".
-    // Ref: https://github.com/cooklang/spec/blob/main/EBNF.md
-    // The first word is immediate: nothing may separate it from its marker. ~keep
-    name: ($) =>
-      prec.right(seq($._first_word, repeat(seq(repeat1($._whitespace), $._name_word)), repeat($._whitespace))),
-    _single_name: ($) => $._first_word,
-    _first_word: (_) => token.immediate(/([^\s\p{P}\p{Z}\p{C}~]|-)+/),
-    _name_word: (_) => /([^\s\p{P}\p{Z}\p{C}~]|-)+/,
-    amount: ($) =>
-      prec.left(
-        PREC.amount,
-        choice($.quantity, seq($.quantity, repeat($._whitespace), "%", repeat($._whitespace), $.units)),
+    recipe: ($) =>
+      seq(
+        repeat($._newline),
+        optional(seq($.frontmatter, repeat($._newline))),
+        repeat(seq($._block, repeat1($._newline))),
+        optional($._block),
       ),
-    quantity: ($) => prec(PREC.quantity, choice($._number, $._multiword)),
 
-    // In braces, anything but a plain number, such as a word or a range, is kept as the quantity text. ~keep
-    _braced_amount: ($) =>
-      prec.left(
-        PREC.amount,
+    // A YAML block is only recognised as the first thing in the file.
+    frontmatter: (_) => token(prec(4, /---[ \t]*\r?\n(([^-\r\n].*|-([^-\r\n].*)?|--([^-\r\n].*)?)?\r?\n)*---/)),
+
+    _block: ($) => choice($.metadata, $.section, $.note, $.step),
+
+    comment: (_) => token(prec(1, /--[^\n]*/)),
+
+    // The deprecated one-line form, `>> key: value`.
+    metadata: ($) => seq(alias(token(prec(3, ">>")), ">>"), optional($.key), optional(seq(":", optional($.value)))),
+    key: (_) => text(/[^:\s\-\[]+/),
+    value: (_) => text(/[^\s\-\[]+/),
+
+    // `= Name` or `== Name ==`.
+    section: ($) =>
+      prec.right(
+        seq(alias(token(prec(2, /=+/)), "="), repeat(choice(alias($._section_name, $.name), alias(/=+/, "=")))),
+      ),
+    _section_name: (_) => text(/[^=\s\-\[]+/),
+
+    // A paragraph starting with `>`; it holds no components.
+    note: ($) =>
+      prec.right(
         seq(
-          alias($._braced_quantity, $.quantity),
-          optional(seq(repeat($._whitespace), "%", repeat($._whitespace), $.units)),
+          alias(token(prec(2, ">")), ">"),
+          repeat(choice(/[^\\\s\-\[]+/, "-", "[", "\\", $.escape, $.hard_break, $._soft_break)),
         ),
       ),
-    _braced_quantity: ($) => choice($._number, prec.dynamic(-1, $._free_quantity)),
-    _free_quantity: ($) => prec.right(seq($._quantity_character, repeat(choice($._quantity_character, $._whitespace)))),
-    _quantity_character: ($) =>
-      choice($._alphabetic, $._digit, $._unreserved_symbol, $._quantity_punctuation, "/", "."),
-    _quantity_punctuation: (_) => /[^\P{P}%{}@#\-]/,
-    units: ($) => choice($._word, $._multiword, $._punctuation),
 
-    _multiword: ($) => seq(repeat1(prec.left(PREC.multiword, seq($._word, repeat1($._whitespace)))), optional($._word)),
-    _word: ($) => repeat1(choice($._alphabetic, $._digit, $._unreserved_symbol)),
-    _text_item: ($) =>
-      repeat1(choice($._alphabetic, $._digit, $._symbol, $._punctuation, $._whitespace, $._bare_marker)),
+    // A paragraph of text and components.
+    step: ($) => prec.right(seq($._step_item, repeat(choice($._step_item, $._soft_break)))),
+    _step_item: ($) =>
+      choice(
+        $.ingredient,
+        $.cookware,
+        $.timer,
+        $.escape,
+        $.hard_break,
+        /[^@#~\\\n\-\[\t\v\f\r \p{Zs}]+/,
+        "-",
+        "[",
+        // A `\\` with nothing after it, and a marker that starts no component, are text.
+        "\\",
+        "@",
+        "#",
+        "~",
+      ),
 
-    _number: ($) => choice($._integer, $._fractional, $._decimal),
-    _fractional: ($) => seq($._integer, repeat($._whitespace), "/", repeat($._whitespace), $._integer),
-    _decimal: ($) => seq($._integer, ".", $._integer),
-    _integer: ($) => choice($._zero, seq($._non_zero_digit, repeat($._digit))),
-    _digit: ($) => choice($._zero, $._non_zero_digit),
-    _non_zero_digit: ($) => /[1-9]/,
-    _zero: ($) => "0",
+    escape: (_) => token(/\\[^\r\n]/),
+    hard_break: (_) => token(/\\\r?\n/),
 
-    _whitespace: ($) => choice(/\p{Zs}/, /\u0009/),
-    _punctuation: ($) => choice(/\p{P}/),
-    _unreserved_symbol: ($) => choice(/\p{S}/), // TODO: remove bad symbol
-    _symbol: ($) => choice(/\p{S}/),
+    ingredient: ($) =>
+      prec.right(
+        seq(
+          alias($._ingredient_marker, "@"),
+          repeat(choice($.modifier, alias($._recipe_modifier, $.modifier))),
+          $._component,
+          optional($.preparation),
+        ),
+      ),
+    cookware: ($) => seq(alias($._cookware_marker, "#"), repeat($.modifier), $._component),
+    timer: ($) => seq(alias($._timer_marker, "~"), $._component),
+
+    // A braced name of any length, or a single word without braces.
+    _component: ($) =>
+      choice(
+        seq(
+          optional(seq(alias($._braced_name, $.name), optional(seq("|", optional(alias($._braced_alias, $.alias)))))),
+          // a name may end its line
+          optional($._soft_break),
+          alias($._open_brace, "{"),
+          optional($.amount),
+          "}",
+        ),
+        alias(token.immediate(WORD), $.name),
+      ),
+
+    // `?` marks a component optional; `&`, `+` and `-` are cooklang-rs extensions.
+    modifier: (_) => token.immediate(prec(1, /[?+\-]|&(\([^()\n]*\))?/)),
+    _recipe_modifier: (_) => token.immediate(prec(1, "@")),
+
+    // Ends at the first `)`. A third `(` is left out, which keeps unterminated openers linear.
+    preparation: (_) => token.immediate(prec(2, /\([^()\n]*(\([^()\n]*)?\)/)),
+
+    amount: ($) =>
+      choice(
+        seq(optional(alias("=", $.fixed)), $.quantity, optional(seq("%", optional($.units)))),
+        seq("%", optional($.units)),
+        alias("=", $.fixed),
+      ),
+    quantity: ($) =>
+      prec.right(
+        seq(choice(/[^=%}\s\-\[\\]+/, "-", "[", $.escape), repeat(choice(/[^%}\s\-\[\\]+/, "-", "[", "=", $.escape))),
+      ),
+    units: ($) => prec.right(repeat1(choice(/[^}\s\-\[\\]+/, "-", "[", $.escape))),
   },
 });

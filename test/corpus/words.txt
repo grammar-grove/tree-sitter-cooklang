@@ -54,8 +54,8 @@ Metadata key of several words
 
 (recipe
   (metadata
-    (amount
-      (quantity))))
+    (key)
+    (value)))
 
 ===============================
 A marker followed by a space is text
@@ -130,3 +130,207 @@ Quantity text with dots, slashes and dashes
       (amount
         (quantity)
         (units)))))
+
+===============================
+Lines of a paragraph are one step
+===============================
+
+Mix @flour{2%cups}
+and @water.
+
+Bake.
+
+---
+
+(recipe
+  (step
+    (ingredient
+      (name)
+      (amount
+        (quantity)
+        (units)))
+    (ingredient
+      (name)))
+  (step))
+
+===============================
+Sections and notes
+===============================
+
+= Dough
+== Filling ==
+> A note with @no component
+> on two lines.
+
+---
+
+(recipe
+  (section
+    (name))
+  (section
+    (name))
+  (note))
+
+===============================
+Optional, extension modifiers, aliases and preparations
+===============================
+
+@?salt @&flour{200%g} @@tomato sauce|sauce{} @onion{1}(finely chopped)
+
+---
+
+(recipe
+  (step
+    (ingredient
+      (modifier)
+      (name))
+    (ingredient
+      (modifier)
+      (name)
+      (amount
+        (quantity)
+        (units)))
+    (ingredient
+      (modifier)
+      (name)
+      (alias))
+    (ingredient
+      (name)
+      (amount
+        (quantity))
+      (preparation))))
+
+===============================
+Fixed quantities, unicode fractions and free units
+===============================
+
+@salt{=1%tsp} with ¼ cup, @milk{½%cup} @egg{1%large (50 g)} @beans{1%15.5-oz can}
+
+---
+
+(recipe
+  (step
+    (ingredient
+      (name)
+      (amount
+        (fixed)
+        (quantity)
+        (units)))
+    (ingredient
+      (name)
+      (amount
+        (quantity)
+        (units)))
+    (ingredient
+      (name)
+      (amount
+        (quantity)
+        (units)))
+    (ingredient
+      (name)
+      (amount
+        (quantity)
+        (units)))))
+
+===============================
+Markers that start no component are text
+===============================
+
+a@. b @( c ~~{3%minutes} @x{ unclosed.
+
+---
+
+(recipe
+  (step
+    (timer
+      (amount
+        (quantity)
+        (units)))
+    (ingredient
+      (name))))
+
+===============================
+Metadata values
+===============================
+
+>> total time: 1.25 hours
+>> [mode]: steps
+
+---
+
+(recipe
+  (metadata
+    (key)
+    (value))
+  (metadata
+    (key)
+    (value)))
+
+===============================
+Comments anywhere and escapes
+===============================
+
+Add @salt [- or not -] to taste -- really
+\@not an ingredient\
+next line.
+
+---
+
+(recipe
+  (step
+    (ingredient
+      (name))
+    (block_comment)
+    (comment)
+    (escape)
+    (hard_break)))
+
+===============================
+A space before the brace and a bar in a braced name
+===============================
+
+@sugar (189 g) {1%cup} and @garlic aioli {}.
+
+---
+
+(recipe
+  (step
+    (ingredient
+      (name)
+      (amount
+        (quantity)
+        (units)))
+    (ingredient
+      (name))))
+
+===============================
+Text that only looks like a component
+===============================
+
+@x{a\} ~-{} @{--}
+trailing \
+
+---
+
+(recipe
+  (step
+    (ingredient
+      (name))
+    (escape)
+    (comment)
+    (hard_break)))
+
+===============================
+Punctuation and invisible characters around markers
+===============================
+
+@[|{} #:|{}
+
+---
+
+(recipe
+  (step
+    (ingredient
+      (name))
+    (cookware
+      (name))))
