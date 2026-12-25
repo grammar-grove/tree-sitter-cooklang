@@ -12,11 +12,13 @@
 (timer (name) @label)
 (alias) @string
 (modifier) @keyword.modifier
+(fixed) @keyword.modifier
 (preparation) @comment.documentation
 
 (quantity) @number
 (units) @string.special
 (escape) @string.escape
+(hard_break) @string.escape
 
 (comment) @comment
 (block_comment) @comment
